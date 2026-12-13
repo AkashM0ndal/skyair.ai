@@ -1,0 +1,28 @@
+# Documents Loader
+pypdf
+pymupdf
+
+# python Kernal
+ipykernel
+
+
+# Simple libraries
+pandas
+numpy
+seaborn
+
+
+
+# Python
+python-dotenv
+
+
+# Langchain Modules
+Langchain
+Langchain-core
+Langchain-community
+
+# Document Loader 
+tqdm
+unstructured
+

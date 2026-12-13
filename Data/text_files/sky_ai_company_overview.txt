@@ -1,0 +1,16 @@
+# About Sky.ai - Company Profile & Solutions
+Company Name: Sky.ai
+Industry: Artificial Intelligence & Enterprise Machine Learning Solutions
+
+## 1. Company Overview
+Sky.ai is an enterprise Artificial Intelligence solutions provider specializing in building custom Machine Learning (ML), Deep Learning (DL), Neural Network, and Retrieval-Augmented Generation (RAG) modules. We design, train, and deploy production-ready AI systems tailored to the specific operational and business requirements of client companies.
+
+## 2. Core Capabilities & AI Modules
+- Machine Learning (ML) Modules: Predictive analytics, demand forecasting, customer churn modeling, recommendation engines, and automated classification pipelines built on tabular and enterprise datasets.
+- Deep Learning (DL) Solutions: Computer vision systems, automated document processing, anomaly detection, and sequence modeling for complex unstructured data.
+- Custom Neural Networks: Specialized neural network architectures designed, fine-tuned, and optimized for high-accuracy domain tasks, low-latency inference, and scalable deployment.
+- Retrieval-Augmented Generation (RAG) Systems: Enterprise knowledge assistants, semantic search engines, vector database integrations, and context-aware Q&A pipelines that connect Large Language Models (LLMs) securely to a client's internal documents and databases.
+
+## 3. Business Model & Client Engagement
+- Custom B2B AI Development: Sky.ai partners with businesses across industries to understand their workflow bottlenecks and build bespoke AI modules sold and licensed according to client requirements.
+- End-to-End Delivery: Our services cover data preprocessing, model training, evaluation, API integration, and deployment support so client organizations can seamlessly adopt AI into their existing software ecosystems.
