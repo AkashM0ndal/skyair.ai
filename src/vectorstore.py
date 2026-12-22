@@ -4,14 +4,26 @@ from src import config
 from dotenv import load_dotenv
 from src.embedding import embed_model
 from langchain_pinecone import PineconeVectorStore
-from pinecone import Pinecone
+from pinecone import Pinecone, ServerlessSpec
 load_dotenv()
 
 
 
 def _get_pinecone_index():
-    pc = Pinecone(api_key=os.getenv("PINECONE_API_KEY"))
-    return pc.Index(os.getenv("PINECONE_INDEX_NAME"))
+    pinecone_api_key= os.getenv("PINECONE_API_KEY")
+    index_name= os.getenv('PINECONE_INDEX_NAME', "skyai-vectors")
+    pc= Pinecone(api_key= pinecone_api_key)
+    if index_name not in pc.list_indexes().names():
+        pc.create_index(
+            name= index_name,
+            dimension= 768,
+            metric= "cosine",
+            spec= ServerlessSpec(
+                cloud= "aws",
+                region= "us-east-1"
+            ),
+        )
+    return pc.Index(index_name)
 
 
 
@@ -27,7 +39,6 @@ def build_vector_store(chunks):
     vector_store= PineconeVectorStore(
         index= index,
         pinecone_api_key= os.getenv("PINECONE_API_KEY"),
-        host= os.getenv("PINECONE_HOST_URL"),
         embedding= embeddings_model
     )
     vector_store.add_documents(chunks)
@@ -53,7 +64,7 @@ def load_vector_store():
 def vector_store_exists() -> bool:
     """Check if the Pinecone index exists and contains stored vectors."""
     pc = Pinecone(api_key=os.getenv("PINECONE_API_KEY"))
-    index_name = os.getenv("PINECONE_INDEX_NAME")
+    index_name = os.getenv("PINECONE_INDEX_NAME", "skyai-vectors")
     
     if index_name not in pc.list_indexes().names():
         return False

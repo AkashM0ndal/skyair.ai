@@ -21,6 +21,25 @@
     isSliding: false,
   };
 
+
+
+  // 1. Load saved chat when the page opens
+let chatHistory = JSON.parse(localStorage.getItem("chat_history")) || [];
+renderMessages(chatHistory);
+
+// 2. Call this every time a new message is added
+function addMessage(sender, text) {
+  chatHistory.push({ sender, text });
+  localStorage.setItem("chat_history", JSON.stringify(chatHistory));
+  renderMessages(chatHistory);
+}
+
+// 3. Optional: Clear chat button
+function clearChat() {
+  localStorage.removeItem("chat_history");
+  chatHistory = [];
+}
+
   // DOM References
   const sidebar = document.getElementById("sidebar");
   const sidebarResizer = document.getElementById("sidebarResizer");

@@ -11,7 +11,12 @@ def create_tool(retirever):
 
     @tool
     def search_k_results(question: str):
-        """Search the user document for the user query.
+        """
+        You are a chat assistant of skyai company. 
+        Always use a minute answers for the normal conversations.
+        always answers with politely. 
+        If users asks random questions like "how are your" then always tell a positive answer.
+        Search the user document for the user query.
         Don't make any kind of self made answer if you don't know the answer after finding the answer on user documents."""
 
         matching_chunks= retirever.invoke(question)

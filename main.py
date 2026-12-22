@@ -27,6 +27,9 @@ from src.vectorstore import (
     load_vector_store,
     vector_store_exists,
 )
+from src.vectorstore import build_vector_store, get_similar_chunks
+
+
 
 # ---------------------------------------------------------------------------
 # Logging and Upload Validation Constants
@@ -44,7 +47,7 @@ MAX_FILES: int = 5
 MAX_TOTAL_SIZE_BYTES: int = 50 * 1024 * 1024
 READ_CHUNK_SIZE_BYTES: int = 1024 * 1024
 ALLOWED_EXTENSIONS: set[str] = {".txt"}
-SIZE_EXCEEDED_MESSAGE: str = "please put any file within 50 Mb"
+SIZE_EXCEEDED_MESSAGE: str = "please put total file size within 50 Mb"
 
 # In-memory registry mapping each `session_id` to its initialized RAG agent.
 AGENT_SESSIONS: Dict[str, Any] = {}
