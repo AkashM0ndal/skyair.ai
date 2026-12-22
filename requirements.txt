@@ -21,6 +21,7 @@ python-dotenv
 Langchain
 Langchain-core
 Langchain-community
+langchain-pinecone
 
 # LLM
 Langchain-groq
