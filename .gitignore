@@ -2,3 +2,8 @@
 
 .env
 pyproject.toml
+
+
+
+
+src\__pycache__

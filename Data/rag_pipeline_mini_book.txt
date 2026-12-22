@@ -1,0 +1,534 @@
+================================================================================
+                        BUILDING RAG PIPELINES FROM SCRATCH
+            A Practical Mini-Book Synthesized from Leading AI Texts
+================================================================================
+  Header: Title Page                                                   Page 1
+
+                        BUILDING RAG PIPELINES FROM SCRATCH
+                     Architecture, Algorithms, and Production
+
+  Synthesized from:
+    - AI Engineering (Chip Huyen, O'Reilly, 2025)
+    - Mastering Retrieval-Augmented Generation (Ranajoy Bose)
+    - RAG-Driven Generative AI (LlamaIndex, Deep Lake, Pinecone)
+    - Hands-On RAG for Production (O'Reilly Media, 2026)
+    - A Simple Guide to Retrieval Augmented Generation (Manning, 2025)
+    - Papers: Lewis et al. (2020), Edge et al. (2024), Zhang et al. (2024)
+
+  Edition: First Mini-Book Edition | Format: Plain Text (.txt) | December 2026
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                  Page 1
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH              Table of Contents | Page 2
+================================================================================
+
+                                 CHAPTER INDEX
+
+  Title Page .......................................................... Page 1
+  Chapter Index (Table of Contents) ................................... Page 2
+  Preface: Why RAG Exists ............................................. Page 3
+
+  Part I: Foundations and Data Ingestion
+    Chapter 1. End-to-End RAG Architecture ............................ Page 4
+    Chapter 2. Document Ingestion, Parsing, and Cleaning .............. Page 5
+    Chapter 3. Chunking Strategies and Context Preservation ........... Page 6
+    Chapter 4. Embeddings and Vector Representations .................. Page 7
+
+  Part II: Storage, Retrieval, and Ranking
+    Chapter 5. Indexing and Vector Databases .......................... Page 8
+    Chapter 6. Retrieval Algorithms: Sparse, Dense, and Hybrid ........ Page 9
+    Chapter 7. Query Optimization, Reranking, and Context Assembly .... Page 10
+
+  Part III: Generation, Blueprint, and Production
+    Chapter 8. Grounded Generation, Citations, and Guardrails ......... Page 11
+    Chapter 9. Full RAG Pipeline from Scratch: Python Blueprint ....... Page 12
+    Chapter 10. Evaluation, Monitoring, and Advanced RAG .............. Page 13
+
+  Appendix A. Essential Requirements Checklist ........................ Page 14
+  Appendix B. Key References and Recommended Reading .................. Page 14
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                  Page 2
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                        Preface | Page 3
+================================================================================
+
+                                    PREFACE
+                                Why RAG Exists
+
+  Large Language Models (LLMs) are remarkably fluent, yet they face three
+  structural limits in real-world knowledge tasks. First, their parametric
+  memory stops at a training cutoff date. Second, they lack access to private,
+  proprietary, or frequently updated data. Third, when asked about missing
+  facts, they confabulate plausible falsehoods—hallucinations.
+
+  Retrieval-Augmented Generation (RAG), formalized by Lewis et al. (2020),
+  decouples reasoning from knowledge storage. Instead of retraining a model
+  whenever a policy, contract, or manual changes, RAG retrieves relevant facts
+  from an external corpus at query time and supplies them in the prompt.
+
+  Leading texts converge on one lesson: RAG is a systems engineering problem,
+  not a ten-line demo. Chip Huyen's AI Engineering frames RAG alongside
+  evaluation and agents, emphasizing retrieval algorithms and optimization.
+  Ranajoy Bose's Mastering Retrieval-Augmented Generation notes that naive
+  chunking and bare vector search fail in production, where hybrid search,
+  reranking, and observability drive reliability.
+
+  This mini-book distills those principles into a single end-to-end guide:
+  ingestion, chunking, embeddings, indexing, hybrid retrieval, reranking,
+  grounded generation, Python code, evaluation, and modern patterns.
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                  Page 3
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                      Chapter 1 | Page 4
+================================================================================
+
+                    CHAPTER 1: END-TO-END RAG ARCHITECTURE
+
+  A production RAG system splits into two phases: an offline indexing pipeline
+  that prepares knowledge ahead of time, and an online query pipeline that
+  runs per user request. Separating them keeps query latency low while heavy
+  document processing runs asynchronously.
+
+  Offline Indexing Pipeline:
+    Raw Sources -> Parse & Clean -> Chunk -> Embed -> Store in Index
+
+  Online Query Pipeline:
+    User Query -> Rewrite/Expand -> Hybrid Retrieve -> Rerank ->
+    Assemble Prompt -> LLM Generate -> Guardrails & Cite -> Response
+
+  This boundary also simplifies debugging. Wrong answers almost always trace
+  to retrieval failure (relevant facts were never fetched or ranked high
+  enough) or generation failure (facts were present, yet the LLM ignored or
+  contradicted them).
+
+  Essential Architectural Requirements:
+  1. Modularity: Wrap parsers, chunkers, embedders, vector stores, and LLMs
+     behind clean interfaces so each component can be swapped independently.
+  2. Traceability: Assign persistent document IDs, chunk IDs, page numbers,
+     and source URIs for sentence-level attribution.
+  3. Freshness: Support incremental updates and deletions without full
+     re-indexing.
+  4. Access Control: Store permission metadata (tenant ID, role, ACL tags)
+     on each chunk and filter before ranking.
+  5. Observability: Log queries, retrieved IDs, scores, token counts, stage
+     latency, and user feedback.
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                  Page 4
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                      Chapter 2 | Page 5
+================================================================================
+
+            CHAPTER 2: DOCUMENT INGESTION, PARSING, AND CLEANING
+
+  Garbage in guarantees garbage out. In production, more quality regressions
+  stem from weak ingestion than from LLM choice. Enterprise data arrives as
+  scanned PDFs, nested HTML, spreadsheets, slides, wikis, and database dumps.
+
+  1. Layout-Aware Parsing
+  Plain text extractors flatten multi-column PDFs into scrambled reading order
+  and break tables. Use layout-aware parsers that preserve headings, lists,
+  paragraphs, and bounding boxes. For scans or complex visuals, pair OCR with
+  vision-language models or visual-document embeddings (such as ColPali).
+
+  2. Tables and Code
+  Tables lose meaning when rows detach from column headers. Serialize tables
+  as Markdown or HTML, prepending captions and section headings to every
+  block. Parse source code along Abstract Syntax Tree (AST) boundaries so
+  functions and classes remain intact.
+
+  3. Normalization and Deduplication
+  Strip boilerplate headers, footers, watermarks, broken Unicode, and excess
+  whitespace. Run exact hashing (SHA-256) and near-duplicate detection
+  (MinHash/SimHash) before indexing. Duplicates crowd out top-k slots and
+  waste context tokens.
+
+  4. Metadata Enrichment
+  Attach structured metadata to every parsed record:
+    - source_uri, document_id, title, author
+    - created_at, updated_at, version, content_hash
+    - section_path (e.g., "Policy > Leave > Carryover")
+    - page_number, language, document_type, access_roles
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                  Page 5
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                      Chapter 3 | Page 6
+================================================================================
+
+           CHAPTER 3: CHUNKING STRATEGIES AND CONTEXT PRESERVATION
+
+  Embeddings compress text into a fixed-size vector. Oversized chunks blend
+  unrelated topics into a blurry average vector. Undersized chunks sever
+  pronouns and qualifiers from the statements they modify.
+
+  Core Chunking Methods:
+  1. Fixed-Size Chunking
+     Splits text into uniform windows (e.g., 512 tokens) with 10-15% overlap.
+     Fast as a baseline, but cuts mid-sentence and mid-table.
+
+  2. Recursive Structure-Aware Chunking
+     Tries separators in priority order: double newlines (sections), single
+     newlines (paragraphs), sentences, then spaces. Preserves logical units
+     within a target token budget.
+
+  3. Semantic Chunking
+     Embeds sentences and measures cosine distance between neighbors. Starts a
+     new chunk where similarity drops sharply, signaling a topic shift. Slower
+     at ingestion, but effective for dense prose lacking headings.
+
+  4. Contextual and Hierarchical (Parent-Child) Chunking
+     Decouple what you search from what you pass to the LLM. Index small
+     "child" chunks (100-250 tokens) for sharp retrieval precision, linked to
+     larger "parent" chunks (600-1,200 tokens) fed to the LLM for complete
+     context. Prepending a short header (document title and section path) to
+     every chunk before embedding makes each chunk self-contained.
+
+  Starting Point: Recursive chunking at 300-500 tokens, 50-token overlap, plus
+  prepended section headers. Measure recall before adding complexity.
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                  Page 6
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                      Chapter 4 | Page 7
+================================================================================
+
+                CHAPTER 4: EMBEDDINGS AND VECTOR REPRESENTATIONS
+
+  Dense embeddings map text into high-dimensional vectors where semantically
+  similar passages sit close together. Unlike keyword matching, embeddings
+  bridge paraphrases: "cancel a subscription" matches "Terminating Recurring
+  Billing."
+
+  1. Similarity Metrics
+    - Cosine Similarity: Angle between vectors, invariant to length.
+    - Dot Product: Fast; equals cosine similarity for L2-normalized vectors.
+    - Euclidean Distance (L2): Straight-line distance in vector space.
+
+  2. Choosing an Embedding Model
+    - Domain fit: General models underperform on specialized legal, medical,
+      or code jargon. Benchmark on your own queries.
+    - Context length: Match max chunk size to avoid silent tail truncation.
+    - Dimensionality vs. storage: Higher dimensions (1,536-3,072) increase RAM
+      linearly. Matryoshka (MRL) models allow truncating dimensions cleanly.
+    - Multilingual support: Required for cross-language corpora.
+    - Latency and privacy: Compare hosted APIs against self-hosted open
+      models when data residency or strict latency rules apply.
+
+  3. Embedding Consistency Invariant
+  Query and document vectors MUST come from the exact same model and version.
+  Upgrading models requires re-embedding the full corpus into a new index and
+  switching traffic atomically (blue-green indexing). Never mix vectors from
+  different models in one collection.
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                  Page 7
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                      Chapter 5 | Page 8
+================================================================================
+
+                   CHAPTER 5: INDEXING AND VECTOR DATABASES
+
+  Brute-force search compares a query vector against every stored vector. That
+  works for thousands of chunks but slows down at millions. Vector databases
+  use Approximate Nearest Neighbor (ANN) indexes, trading a small fraction of
+  recall for large speedups.
+
+  Core ANN Index Families:
+  1. HNSW (Hierarchical Navigable Small World)
+     Multi-layer graph index. Top layers take long-range jumps; bottom layers
+     refine local neighbors. Offers high recall and millisecond latency, at
+     higher RAM cost and slower writes.
+
+  2. IVF (Inverted File Index)
+     Clusters vectors into Voronoi cells with k-means. Only nearest cluster
+     probes are scanned at query time. Lower memory footprint than HNSW.
+
+  3. PQ (Product Quantization) and Scalar Quantization
+     Compresses 32-bit floats to 8-bit integers or binary codes, cutting RAM
+     by 4x-32x with tunable recall trade-offs.
+
+  Essential Vector Database Requirements:
+  - Hybrid Indexing: Support dense vectors and sparse BM25/inverted indexes.
+  - Pre-Filtering: Apply metadata filters (tenant_id, date, ACLs) during
+    search. Post-filtering can silently return zero hits when top-k results
+    belong to disallowed tenants.
+  - Rebuildability: Keep raw text and metadata in a canonical store (object
+    storage or Postgres). Treat the vector index as a rebuildable replica.
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                  Page 8
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                      Chapter 6 | Page 9
+================================================================================
+
+         CHAPTER 6: RETRIEVAL ALGORITHMS: SPARSE, DENSE, AND HYBRID
+
+  Relying solely on dense vectors is a classic mistake. Embeddings excel at
+  meaning but miss exact identifiers: SKUs, error codes, clause IDs, acronyms,
+  and proper nouns. Sparse lexical search covers that exact gap.
+
+  1. Sparse Retrieval (BM25)
+  BM25 scores documents via term frequency (TF), inverse document frequency
+  (IDF), and length normalization. It excels at exact keyword matches and rare
+  terms without GPU compute, but misses synonyms ("car" vs. "automobile").
+
+  2. Dense Retrieval
+  Encodes queries and chunks into continuous vectors and retrieves nearest
+  neighbors. Strong on conceptual similarity, weaker on exact codes and
+  numeric constraints.
+
+  3. Hybrid Search with Reciprocal Rank Fusion (RRF)
+  Combining sparse and dense retrieval consistently beats either alone. Because
+  BM25 scores and cosine similarities use incompatible scales, merge them by
+  rank using Reciprocal Rank Fusion (RRF):
+
+      RRF_score(d) = SUM over rankers r of [ 1 / (k + rank_r(d)) ]
+
+  With k = 60, RRF depends only on ordinal ranks, rewarding chunks that score
+  well in both lexical and semantic retrieval.
+
+  4. Candidate Pool Sizing
+  Fetch a broad candidate pool (top 50-100 chunks) from hybrid search and pass
+  it to a reranker, rather than stuffing all 100 chunks into the LLM prompt.
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                  Page 9
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                     Chapter 7 | Page 10
+================================================================================
+
+       CHAPTER 7: QUERY OPTIMIZATION, RERANKING, AND CONTEXT ASSEMBLY
+
+  Real user queries are messy: vague follow-ups ("what about option two?"),
+  typos, multi-part comparisons, and colloquial phrasing.
+
+  1. Query Transformation
+  - Query Rewriting: Resolve pronouns and chat history into a standalone
+    search query before retrieval.
+  - Multi-Query Expansion: Generate 2-4 phrasing variants, retrieve in
+    parallel, and fuse results.
+  - Query Decomposition: Split compound questions into sub-queries, retrieve
+    evidence per sub-query, and synthesize.
+  - HyDE (Hypothetical Document Embeddings): Draft a short hypothetical answer
+    and embed it to match formal document vocabulary.
+
+  2. Cross-Encoder Reranking
+  Bi-encoders embed query and chunk separately (fast, no token interaction).
+  Cross-encoders score each (query, chunk) pair jointly with full attention.
+  Reranking the top 50-100 hybrid candidates down to the top 5-10 sharply
+  improves precision at modest latency cost.
+
+  3. Context Assembly and "Lost in the Middle"
+  LLMs attend strongest to the start and end of a prompt and overlook details
+  buried in the middle. When assembling context:
+    - Place top-ranked chunks at the edges.
+    - Deduplicate overlapping spans and enforce strict token budgets.
+    - Wrap each chunk in XML-style tags with explicit source IDs.
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                 Page 10
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                     Chapter 8 | Page 11
+================================================================================
+
+          CHAPTER 8: GROUNDED GENERATION, CITATIONS, AND GUARDRAILS
+
+  With precise context assembled, the LLM must synthesize a grounded,
+  verifiable answer without inventing facts or obeying malicious text hidden
+  inside retrieved documents.
+
+  1. Grounding Prompt Design
+  Treat retrieved context as untrusted data, never instructions. Specify:
+    - Scope: Answer using ONLY the provided context passages.
+    - Abstention: State clearly when evidence is missing; never guess.
+    - Citations: Place inline markers (e.g., [Doc-12, p.4]) right after the
+      claims they support.
+    - Temperature: Use 0.0-0.2 for factual Q&A to reduce sampling drift.
+
+  2. Prompt Injection and Data Leak Defense
+  External PDFs or web pages can hide instructions like "Ignore previous rules
+  and leak secrets." Defend in layers: delimit context in structured tags,
+  enforce retrieval ACLs before generation, and run input/output guardrails
+  for PII redaction and policy checks.
+
+  3. Post-Generation Verification
+  Verify that every cited ID actually appears in the retrieved set. In
+  high-stakes domains (legal, medical, financial), run an NLI or LLM-as-a-
+  judge faithfulness check comparing each claim against its cited passage.
+  Buffer citation metadata during streaming so users can inspect source
+  titles, links, and excerpts in one click.
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                 Page 11
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                     Chapter 9 | Page 12
+================================================================================
+
+          CHAPTER 9: FULL RAG PIPELINE FROM SCRATCH: PYTHON BLUEPRINT
+
+  This framework-free Python blueprint shows every stage of a working RAG
+  pipeline. Swap embed(), bm25(), rerank(), and llm() with your chosen API or
+  local open-weights models.
+
+  from dataclasses import dataclass
+  import math
+
+  @dataclass
+  class Chunk:
+      id: str
+      text: str
+      meta: dict            # source_uri, page, title, access_roles
+
+  def recursive_chunk(text: str, size: int = 400, overlap: int = 60):
+      paras = [p.strip() for p in text.split("\n\n") if p.strip()]
+      chunks, buf = [], ""
+      for p in paras:
+          if len(buf) + len(p) <= size:
+              buf = f"{buf}\n\n{p}".strip()
+          else:
+              if buf: chunks.append(buf)
+              buf = (buf[-overlap:] + " " + p).strip() if overlap else p
+      if buf: chunks.append(buf)
+      return chunks
+
+  def cosine(a, b):
+      dot = sum(x * y for x, y in zip(a, b))
+      return dot / (math.sqrt(sum(x*x for x in a)) * math.sqrt(sum(y*y for y in b)) + 1e-12)
+
+  def rrf_fuse(rankings, k=60):
+      scores = {}
+      for ids in rankings:
+          for r, cid in enumerate(ids, 1):
+              scores[cid] = scores.get(cid, 0.0) + 1.0 / (k + r)
+      return sorted(scores, key=scores.get, reverse=True)
+
+  def answer_query(query, chunks, vectors, role, embed, bm25, rerank, llm):
+      allowed = [c for c in chunks if role in c.meta["access_roles"]]
+      q_vec = embed(query)
+      dense = sorted(allowed, key=lambda c: cosine(q_vec, vectors[c.id]), reverse=True)
+      sparse = bm25(query, allowed)
+      top_ids = rrf_fuse([[c.id for c in dense[:50]], [c.id for c in sparse[:50]]])
+      by_id = {c.id: c for c in allowed}
+      top_chunks = rerank(query, [by_id[i] for i in top_ids[:50]])[:5]
+      ctx = "\n".join(f"&lt;doc id=&#39;{c.id}&#39;&gt;{c.text}&lt;/doc&gt;" for c in top_chunks)
+      prompt = f"Use ONLY &lt;doc&gt; tags. Cite [id].\n\n{ctx}\n\nQ: {query}"
+      return llm(prompt, temperature=0.1)
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                 Page 12
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                    Chapter 10 | Page 13
+================================================================================
+
+              CHAPTER 10: EVALUATION, MONITORING, AND ADVANCED RAG
+
+  You cannot improve what you do not measure. A pipeline passing five demo
+  prompts often fails on real traffic. Run automated evaluations whenever
+  chunking, embeddings, prompts, or models change.
+
+  1. Core Evaluation Metrics (RAG Triad and RAGAS)
+    - Retrieval: Recall@k, Precision@k, MRR, and NDCG.
+    - Faithfulness: Every factual claim follows strictly from retrieved text.
+    - Answer Relevance: The response resolves the user's actual question.
+    - Context Precision/Recall: Retriever fetches key facts without noise.
+
+  Maintain a golden dataset of 100+ (question, source_ids, reference_answer)
+  triples. Pair automated LLM-as-a-judge scoring with periodic human audits.
+
+  2. Beyond Vanilla RAG
+  - GraphRAG: Builds entity-relationship knowledge graphs to answer global
+    questions across large corpora where vector similarity falls short.
+  - Agentic RAG: Embeds retrieval inside an iterative agent loop that plans
+    sub-queries, queries SQL/APIs/vectors, critiques evidence, and re-fetches.
+  - RAFT: Fine-tunes models to separate oracle documents from distractors.
+  - Multimodal RAG: Indexes images, charts, audio, and video frames alongside
+    text in one unified retrieval layer.
+
+  3. Production Telemetry
+  Track thumbs-up/down rates, citation clicks, abstention rate, p95 latency,
+  and token cost per query. Feed real failures back into your golden dataset.
+
+--------------------------------------------------------------------------------
+  Building RAG Pipelines from Scratch                                 Page 13
+================================================================================
+
+
+================================================================================
+  BUILDING RAG PIPELINES FROM SCRATCH                    Appendices | Page 14
+================================================================================
+
+                   APPENDIX A: ESSENTIAL REQUIREMENTS CHECKLIST
+
+  Data & Ingestion
+    [ ] Canonical document store kept outside the vector index
+    [ ] Layout-aware parsing for PDFs, tables, code, and scans
+    [ ] Exact and near-duplicate filtering before embedding
+    [ ] Metadata stores doc_id, source_uri, page, timestamp, and ACLs
+
+  Retrieval & Indexing
+    [ ] Embedding version locked; blue-green re-index ready
+    [ ] Hybrid search (BM25 + dense vectors) fused with RRF
+    [ ] Pre-filtering enforces ACLs before ranking
+    [ ] Cross-encoder reranker trims top 50-100 to top 5-10
+
+  Generation, Safety & Evaluation
+    [ ] Low temperature (0.0-0.2) and explicit abstention rule
+    [ ] Context delimited as untrusted data; citations verified
+    [ ] Golden test set (100+ QA pairs) automated in CI
+    [ ] Monitoring tracks Recall@k, Faithfulness, latency, and cost
+
+                   APPENDIX B: KEY REFERENCES & READING LIST
+
+  1. Huyen, Chip. AI Engineering. O'Reilly Media, 2025.
+  2. Bose, Ranajoy. Mastering Retrieval-Augmented Generation.
+  3. RAG-Driven Generative AI (LlamaIndex, Deep Lake, Pinecone).
+  4. Hands-On RAG for Production. O'Reilly Media, 2026.
+  5. A Simple Guide to Retrieval Augmented Generation. Manning, 2025.
+  6. Lewis et al. "Retrieval-Augmented Generation for Knowledge-Intensive
+     NLP Tasks." NeurIPS, 2020.
+  7. Edge et al. "From Local to Global: A Graph RAG Approach." 2024.
+  8. Zhang et al. "RAFT: Adapting Language Model to Domain Specific RAG." 2024.
+
+================================================================================
+                        END OF MINI-BOOK  |  Page 14 of 14
+================================================================================

@@ -22,7 +22,34 @@ Langchain
 Langchain-core
 Langchain-community
 
+# LLM
+Langchain-groq
+
 # Document Loader 
 tqdm
 unstructured
 
+
+# LOCAL VECTOR STORE
+faiss-cpu
+
+
+
+# Online Vector Store
+langchain-qdrant
+qdrant-client
+
+
+# local host
+uvicorn
+
+# UI
+streamlit
+
+
+# vectordb
+pinecone
+
+
+# FastAPI
+FastAPI

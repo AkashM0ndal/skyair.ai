@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sky Company Agentic RAG — Developer Showcase</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            surface: '#0f172a',
+            panel: '#11192c',
+            cyanGlow: '#22d3ee',
+            indigoGlow: '#818cf8',
+          },
+        }
+      }
+    }
+  </script>
+
+  <!-- Custom Visual Polish & Animations -->
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #090d16;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle animated grid background */
+    .bg-grid {
+      background-size: 44px 44px;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    }
+
+    /* Glassmorphism surface */
+    .glass {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.78), rgba(15, 23, 42, 0.52));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .glass-hover {
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .glass-hover:hover {
+      transform: translateY(-2px);
+      border-color: rgba(34, 211, 238, 0.42);
+      box-shadow: 0 12px 32px -12px rgba(34, 211, 238, 0.2);
+    }
+
+    /* Glowing hero aura */
+    @keyframes pulseAura {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 0.72; transform: scale(1.06); }
+    }
+    .aura {
+      animation: pulseAura 8s ease-in-out infinite;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(34, 211, 238, 0.45);
+    }
+
+    /* Active pipeline step highlight */
+    .step-active {
+      border-color: rgba(34, 211, 238, 0.8) !important;
+      background: linear-gradient(145deg, rgba(34, 211, 238, 0.14), rgba(99, 102, 241, 0.14)) !important;
+      box-shadow: 0 0 24px -6px rgba(34, 211, 238, 0.35);
+    }
+
+    .step-done {
+      border-color: rgba(52, 211, 153, 0.65) !important;
+      background: rgba(16, 185, 129, 0.12) !important;
+    }
+
+    /* Typing dots animation */
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .dot-1 { animation: bounceDot 1.2s infinite ease-in-out; }
+    .dot-2 { animation: bounceDot 1.2s infinite ease-in-out 0.15s; }
+    .dot-3 { animation: bounceDot 1.2s infinite ease-in-out 0.3s; }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-200 antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+
+  <!-- Toast Notification Banner (No alert() used) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden translate-y-2 opacity-0 transition-all duration-300">
+    <div class="glass flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium text-slate-100 shadow-2xl border-cyan-500/30">
+      <span id="toast-icon" class="inline-block h-2 w-2 rounded-full bg-cyan-400"></span>
+      <span id="toast-message">Notification</span>
+    </div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/70 bg-obsidian/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+      <!-- Brand -->
+      <a href="#" class="flex items-center gap-2.5 group">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-500 text-obsidian shadow-lg shadow-cyan-500/20">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div class="flex flex-col leading-none">
+          <span class="text-sm font-bold tracking-tight text-white group-hover:text-cyan-300 transition">Sky Company</span>
+          <span class="font-mono text-[11px] text-cyan-400/90">Agentic RAG API</span>
+        </div>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+        <a href="#architecture" class="hover:text-cyan-300 transition">Architecture</a>
+        <a href="#playground" class="hover:text-cyan-300 transition">Playground</a>
+        <a href="#api-reference" class="hover:text-cyan-300 transition">API Reference</a>
+        <a href="#tech-stack" class="hover:text-cyan-300 transition">Tech Stack</a>
+      </nav>
+
+      <!-- Action Button -->
+      <div class="flex items-center gap-2.5">
+        <a href="#playground" class="rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 hover:brightness-110 transition">
+          Launch Demo
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== 1. HERO SECTION ==================== -->
+    <section class="relative overflow-hidden bg-grid border-b border-slate-800/70">
+      <!-- Ambient glowing blobs -->
+      <div class="aura pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-96 w-[44rem] rounded-full bg-gradient-to-r from-cyan-500/20 via-indigo-500/20 to-sky-500/10 blur-3xl"></div>
+      <div class="pointer-events-none absolute bottom-0 right-10 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl"></div>
+
+      <div class="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8 text-center">
+        <!-- Status Badge -->
+        <div class="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-xs font-medium text-cyan-300 shadow-inner">
+          <span class="relative flex h-2 w-2">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75"></span>
+            <span class="relative inline-flex h-2 w-2 rounded-full bg-cyan-400"></span>
+          </span>
+          <span class="font-mono">v1.0.0 • Agentic RAG API</span>
+        </div>
+
+        <!-- Headline -->
+        <h1 class="mx-auto mt-6 max-w-4xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-7xl">
+          Sky Company
+          <span class="block bg-gradient-to-r from-cyan-300 via-sky-400 to-indigo-400 bg-clip-text text-transparent">
+            Agentic RAG
+          </span>
+        </h1>
+
+        <!-- Subtitle -->
+        <p class="mx-auto mt-6 max-w-2xl text-base sm:text-lg leading-relaxed text-slate-300">
+          A FastAPI-powered agentic pipeline for uploading up to <span class="font-semibold text-white">5 <code class="font-mono text-cyan-300">.txt</code> documents</span>
+          (<span class="font-semibold text-white">50 MB max</span>), indexing them with Jina Embeddings &amp; Pinecone, and answering questions through grounded Groq LLM tool-calling.
+        </p>
+
+        <!-- CTAs -->
+        <div class="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+          <a href="#playground" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-6 py-3 text-sm font-semibold text-white shadow-xl shadow-cyan-500/25 hover:brightness-110 transition">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Try Interactive Demo
+          </a>
+          <a href="#architecture" class="glass glass-hover inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-slate-100">
+            Explore Architecture
+            <svg class="h-4 w-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+          <a href="#api-reference" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/70 px-4 py-3 font-mono text-xs font-medium text-cyan-300 hover:border-cyan-500/50 transition">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            View API Docs
+          </a>
+        </div>
+
+        <!-- Quick Specs Strip -->
+        <div class="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="glass rounded-2xl px-4 py-3 text-center">
+            <div class="font-mono text-lg font-bold text-white">8 Steps</div>
+            <div class="text-xs text-slate-400">Modular Pipeline</div>
+          </div>
+          <div class="glass rounded-2xl px-4 py-3 text-center">
+            <div class="font-mono text-lg font-bold text-cyan-300">50 MB</div>
+            <div class="text-xs text-slate-400">Max 5 .txt Files</div>
+          </div>
+          <div class="glass rounded-2xl px-4 py-3 text-center">
+            <div class="font-mono text-lg font-bold text-indigo-300">500 / 100</div>
+            <div class="text-xs text-slate-400">Chunk / Overlap</div>
+          </div>
+          <div class="glass rounded-2xl px-4 py-3 text-center">
+            <div class="font-mono text-lg font-bold text-emerald-300">Top-K = 5</div>
+            <div class="text-xs text-slate-400">Similarity Search</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. INTERACTIVE PIPELINE ARCHITECTURE ==================== -->
+    <section id="architecture" class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      <div class="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span class="font-mono text-xs font-semibold uppercase tracking-widest text-cyan-400">End-to-End Flow</span>
+          <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Interactive Pipeline Architecture</h2>
+          <p class="mt-2 max-w-2xl text-sm sm:text-base text-slate-400">
+            Click any stage below to inspect its source module, configuration parameters, and implementation snippet.
+          </p>
+        </div>
+        <span class="font-mono text-xs text-slate-400">main.py → _run_rag_ingestion_and_build_agent()</span>
+      </div>
+
+      <!-- 8-Step Horizontal/Grid Stepper -->
+      <div id="pipeline-steps" class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Active Step Detail Panel -->
+      <div id="pipeline-detail" class="glass mt-6 rounded-2xl p-6 sm:p-8 shadow-2xl">
+        <div class="grid gap-8 lg:grid-cols-12">
+          <!-- Left metadata -->
+          <div class="lg:col-span-5 flex flex-col justify-between gap-5">
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span id="detail-badge" class="rounded-lg bg-cyan-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-cyan-300 border border-cyan-500/30">Step 1 / 8</span>
+                <span id="detail-file" class="rounded-lg bg-slate-800/80 px-2.5 py-1 font-mono text-xs text-indigo-300 border border-slate-700">src/config.py</span>
+              </div>
+              <h3 id="detail-title" class="mt-4 text-2xl font-bold text-white">Config Check</h3>
+              <p id="detail-desc" class="mt-2.5 text-sm leading-relaxed text-slate-300"></p>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-obsidian/70 p-4">
+              <div class="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">Key Parameters</div>
+              <ul id="detail-params" class="space-y-1.5 text-xs font-mono text-slate-200"></ul>
+            </div>
+          </div>
+
+          <!-- Right code snippet -->
+          <div class="lg:col-span-7 flex flex-col">
+            <div class="flex items-center justify-between rounded-t-xl border border-b-0 border-slate-800 bg-slate-900/90 px-4 py-2.5">
+              <div class="flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-rose-500/70"></span>
+                <span class="h-2.5 w-2.5 rounded-full bg-amber-500/70"></span>
+                <span class="h-2.5 w-2.5 rounded-full bg-emerald-500/70"></span>
+                <span id="detail-code-label" class="ml-2 font-mono text-xs text-slate-400">src/config.py</span>
+              </div>
+              <button type="button" onclick="copyFromElement('detail-code')" class="rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1 font-mono text-[11px] text-slate-300 hover:border-cyan-400 hover:text-cyan-300 transition">
+                Copy
+              </button>
+            </div>
+            <pre class="flex-1 overflow-x-auto rounded-b-xl border border-slate-800 bg-[#070a12] p-4 font-mono text-xs leading-relaxed text-cyan-100"><code id="detail-code"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. INTERACTIVE RAG PLAYGROUND ==================== -->
+    <section id="playground" class="border-y border-slate-800/70 bg-slate-950/40">
+      <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+        <!-- Header + Live API Toggle -->
+        <div class="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <span class="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-400">Interactive Sandbox</span>
+            <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">RAG Agent Playground</h2>
+            <p class="mt-2 max-w-2xl text-sm sm:text-base text-slate-400">
+              Simulate uploading <code class="font-mono text-cyan-300">.txt</code> documents and chatting with the grounded tool-calling agent — or toggle Live API Mode to hit your FastAPI backend.
+            </p>
+          </div>
+
+          <!-- Mode Switcher -->
+          <div class="glass flex flex-col gap-2 rounded-2xl p-3 sm:flex-row sm:items-center sm:gap-3">
+            <label class="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-200">
+              <input id="live-mode-toggle" type="checkbox" class="peer sr-only" />
+              <div class="relative h-5 w-9 rounded-full bg-slate-700 transition peer-checked:bg-cyan-500 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-4"></div>
+              <span id="mode-label">Mock Demo Mode</span>
+            </label>
+            <input
+              id="api-base-url"
+              type="text"
+              value="http://localhost:8000"
+              placeholder="http://localhost:8000"
+              class="hidden rounded-lg border border-slate-700 bg-obsidian px-2.5 py-1.5 font-mono text-xs text-cyan-300 focus:border-cyan-400 focus:outline-none sm:w-52"
+            />
+          </div>
+        </div>
+
+        <!-- Split Pane -->
+        <div class="grid gap-6 lg:grid-cols-12">
+          <!-- LEFT PANE: Upload & Ingestion -->
+          <div class="glass lg:col-span-5 flex flex-col rounded-2xl p-5 sm:p-6">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-semibold text-white">1. Upload Documents</h3>
+              <span id="upload-limits-badge" class="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 font-mono text-[11px] text-slate-300">
+                0 / 5 files • 0.00 MB
+              </span>
+            </div>
+
+            <!-- Drag & Drop Zone -->
+            <div
+              id="drop-zone"
+              class="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-obsidian/50 px-4 py-8 text-center transition hover:border-cyan-400/70 hover:bg-cyan-500/5"
+            >
+              <input id="file-input" type="file" accept=".txt" multiple class="hidden" />
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <p class="mt-3 text-sm font-medium text-slate-200">
+                Drop <code class="font-mono text-cyan-300">.txt</code> files here or <span class="text-cyan-400 underline">browse</span>
+              </p>
+              <p class="mt-1 text-xs text-slate-400">Up to 5 plain-text files • 50 MB total max</p>
+            </div>
+
+            <!-- Quick Sample Doc Loader (for instant demo) -->
+            <button
+              type="button"
+              id="load-sample-btn"
+              class="mt-3 w-full rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-2 text-xs font-medium text-slate-300 hover:border-indigo-400/60 hover:text-indigo-200 transition"
+            >
+              + Load sample HR policy (<code class="font-mono">sky_hr_policy.txt</code>)
+            </button>
+
+            <!-- Uploaded Files List -->
+            <ul id="file-list" class="mt-4 space-y-2 max-h-40 overflow-y-auto pr-1"></ul>
+
+            <!-- Build Agent Session Button -->
+            <button
+              type="button"
+              id="build-agent-btn"
+              class="mt-4 w-full rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 transition"
+              disabled
+            >
+              Build Agent Session
+            </button>
+
+            <!-- 8-step live ingestion progress -->
+            <div class="mt-5 rounded-xl border border-slate-800 bg-obsidian/70 p-4">
+              <div class="mb-2.5 flex items-center justify-between">
+                <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pipeline Progress</span>
+                <span id="session-id-badge" class="font-mono text-[11px] text-slate-500">No active session</span>
+              </div>
+              <div id="ingest-progress" class="grid grid-cols-2 gap-1.5 text-[11px] font-mono text-slate-400">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT PANE: Chat Interface -->
+          <div class="glass lg:col-span-7 flex flex-col rounded-2xl p-5 sm:p-6 min-h-[540px]">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3.5">
+              <div class="flex items-center gap-2.5">
+                <div class="h-2.5 w-2.5 rounded-full bg-emerald-400/80" id="chat-status-dot"></div>
+                <h3 class="text-base font-semibold text-white">2. Query Sky HR Agent</h3>
+              </div>
+              <button
+                type="button"
+                id="reset-session-btn"
+                class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 font-mono text-[11px] font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                disabled
+              >
+                Delete Session
+              </button>
+            </div>
+
+            <!-- Messages Container -->
+            <div id="chat-messages" class="mt-4 flex-1 space-y-4 overflow-y-auto pr-1 max-h-[380px]">
+              <div class="rounded-2xl border border-slate-800 bg-obsidian/60 p-4 text-sm text-slate-300">
+                <div class="mb-1 flex items-center gap-2 font-mono text-[11px] text-cyan-400">
+                  <span>SYSTEM</span>
+                </div>
+                Upload 1–5 <code class="font-mono text-cyan-300">.txt</code> files (or click <strong class="text-white">Load sample HR policy</strong>) and press <strong class="text-white">Build Agent Session</strong> to start asking grounded questions.
+              </div>
+            </div>
+
+            <!-- Suggested Prompts -->
+            <div class="mt-3 flex flex-wrap gap-1.5">
+              <button type="button" class="prompt-chip rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-300 hover:border-cyan-400 hover:text-cyan-200 transition">
+                How many paid annual leaves do employees get?
+              </button>
+              <button type="button" class="prompt-chip rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-300 hover:border-cyan-400 hover:text-cyan-200 transition">
+                What is Sky Company's remote work policy?
+              </button>
+              <button type="button" class="prompt-chip rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-300 hover:border-cyan-400 hover:text-cyan-200 transition">
+                Does Sky Company provide health insurance?
+              </button>
+            </div>
+
+            <!-- Input Bar -->
+            <form id="chat-form" class="mt-3 flex items-center gap-2">
+              <input
+                id="chat-input"
+                type="text"
+                placeholder="Ask a question grounded in your uploaded documents..."
+                class="flex-1 rounded-xl border border-slate-700 bg-obsidian px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none disabled:opacity-50"
+                disabled
+              />
+              <button
+                type="submit"
+                id="chat-send-btn"
+                class="rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                disabled
+              >
+                Send
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. API ENDPOINTS REFERENCE ==================== -->
+    <section id="api-reference" class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      <div class="mb-10">
+        <span class="font-mono text-xs font-semibold uppercase tracking-widest text-cyan-400">FastAPI Service</span>
+        <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">API Endpoints Reference</h2>
+        <p class="mt-2 max-w-2xl text-sm sm:text-base text-slate-400">
+          Explore the four REST endpoints exposed by <code class="font-mono text-cyan-300">main.py</code> with realistic request/response payloads.
+        </p>
+      </div>
+
+      <!-- Tabs -->
+      <div id="api-tabs" class="mb-4 flex flex-wrap gap-2">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Tab Panel -->
+      <div class="glass rounded-2xl p-6 shadow-2xl">
+        <div class="flex flex-col gap-3 border-b border-slate-800 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-wrap items-center gap-3">
+            <span id="api-method-badge" class="rounded-lg px-2.5 py-1 font-mono text-xs font-bold">GET</span>
+            <code id="api-path" class="font-mono text-base font-semibold text-white">/health</code>
+          </div>
+          <span id="api-status-code" class="font-mono text-xs text-emerald-300">200 OK</span>
+        </div>
+
+        <p id="api-summary" class="mt-4 text-sm text-slate-300"></p>
+
+        <div class="mt-6 grid gap-5 lg:grid-cols-2">
+          <!-- Request Preview -->
+          <div>
+            <div class="mb-2 flex items-center justify-between">
+              <span class="font-mono text-xs font-semibold uppercase tracking-wider text-slate-400">Request</span>
+              <button type="button" onclick="copyFromElement('api-req-code')" class="rounded-md border border-slate-700 bg-slate-800/70 px-2 py-0.5 font-mono text-[11px] text-slate-300 hover:border-cyan-400 hover:text-cyan-300 transition">
+                Copy
+              </button>
+            </div>
+            <pre class="overflow-x-auto rounded-xl border border-slate-800 bg-[#070a12] p-4 font-mono text-xs leading-relaxed text-indigo-100"><code id="api-req-code"></code></pre>
+          </div>
+
+          <!-- Response Preview -->
+          <div>
+            <div class="mb-2 flex items-center justify-between">
+              <span class="font-mono text-xs font-semibold uppercase tracking-wider text-slate-400">Response</span>
+              <button type="button" onclick="copyFromElement('api-res-code')" class="rounded-md border border-slate-700 bg-slate-800/70 px-2 py-0.5 font-mono text-[11px] text-slate-300 hover:border-cyan-400 hover:text-cyan-300 transition">
+                Copy
+              </button>
+            </div>
+            <pre class="overflow-x-auto rounded-xl border border-slate-800 bg-[#070a12] p-4 font-mono text-xs leading-relaxed text-emerald-100"><code id="api-res-code"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. TECH STACK & METRICS BENTO GRID ==================== -->
+    <section id="tech-stack" class="border-t border-slate-800/70 bg-slate-950/30">
+      <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+        <div class="mb-10">
+          <span class="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-400">Core Components</span>
+          <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Tech Stack &amp; Metrics</h2>
+          <p class="mt-2 max-w-2xl text-sm sm:text-base text-slate-400">
+            Designed around fast inference, dense semantic retrieval, and strict document guardrails.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <!-- FastAPI -->
+          <div class="glass glass-hover rounded-2xl p-5 lg:col-span-2">
+            <div class="flex items-center justify-between">
+              <span class="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300 border border-emerald-500/30">API Framework</span>
+              <span class="font-mono text-xs text-slate-400">main.py</span>
+            </div>
+            <h3 class="mt-4 text-xl font-bold text-white">FastAPI</h3>
+            <p class="mt-1.5 text-sm text-slate-400">
+              Streaming 1 MB chunked file uploads, Pydantic schema validation, lifespan API-key verification, CORS support, and auto-generated OpenAPI docs.
+            </p>
+          </div>
+
+          <!-- Groq LLM -->
+          <div class="glass glass-hover rounded-2xl p-5 lg:col-span-2">
+            <div class="flex items-center justify-between">
+              <span class="rounded-lg bg-cyan-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-cyan-300 border border-cyan-500/30">LLM Brain</span>
+              <span class="font-mono text-xs text-slate-400">temp: 0.4</span>
+            </div>
+            <h3 class="mt-4 text-xl font-bold text-white">Groq (<code class="font-mono text-cyan-300 text-lg">openai/gpt-oss-20b</code>)</h3>
+            <p class="mt-1.5 text-sm text-slate-400">
+              Ultra-low-latency ChatGroq inference powering grounded tool-calling answers strictly from retrieved policy chunks.
+            </p>
+          </div>
+
+          <!-- LangChain Agents -->
+          <div class="glass glass-hover rounded-2xl p-5">
+            <span class="rounded-lg bg-indigo-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-indigo-300 border border-indigo-500/30">Orchestration</span>
+            <h3 class="mt-4 text-lg font-bold text-white">LangChain Agents</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-400">
+              Wraps the similarity retriever as a callable <code class="font-mono text-indigo-300">@tool</code> so the agent decides when to search before responding.
+            </p>
+          </div>
+
+          <!-- Jina Embeddings v2 -->
+          <div class="glass glass-hover rounded-2xl p-5">
+            <span class="rounded-lg bg-sky-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-sky-300 border border-sky-500/30">Embeddings</span>
+            <h3 class="mt-4 text-lg font-bold text-white">Jina Embeddings v2</h3>
+            <p class="mt-1.5 font-mono text-[11px] text-sky-300">jina-embeddings-v2-base-en</p>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-400">
+              High-context dense vector representations for accurate semantic document matching.
+            </p>
+          </div>
+
+          <!-- Pinecone -->
+          <div class="glass glass-hover rounded-2xl p-5">
+            <span class="rounded-lg bg-teal-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-teal-300 border border-teal-500/30">Vector Store</span>
+            <h3 class="mt-4 text-lg font-bold text-white">Pinecone</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-400">
+              Managed cloud vector index powering fast similarity retrieval via <code class="font-mono text-teal-300">PineconeVectorStore</code>.
+            </p>
+          </div>
+
+          <!-- Guardrails & Limits -->
+          <div class="glass glass-hover rounded-2xl p-5 flex flex-col justify-between">
+            <span class="rounded-lg bg-amber-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300 border border-amber-500/30 w-fit">Constraints</span>
+            <div class="mt-4 space-y-2 font-mono text-xs">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                <span class="text-slate-400">Upload Limit</span>
+                <span class="font-semibold text-white">5 Files / 50 MB</span>
+              </div>
+              <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                <span class="text-slate-400">Chunk Size</span>
+                <span class="font-semibold text-cyan-300">500 (100 overlap)</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400">Retrieval Top-K</span>
+                <span class="font-semibold text-emerald-300">5 chunks</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 bg-obsidian py-8">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-xs text-slate-400 sm:flex-row sm:px-6 lg:px-8">
+      <div class="flex items-center gap-2">
+        <span class="h-2 w-2 rounded-full bg-cyan-400"></span>
+        <span>Sky Company Pvt Ltd — Agentic RAG Showcase</span>
+      </div>
+      <div class="font-mono text-[11px] text-slate-500">
+        Served from <code class="text-slate-300">static/index.html</code> • FastAPI + LangChain + Groq + Jina + Pinecone
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== INTERACTIVE JAVASCRIPT ==================== -->
+  <script>
+    // ------------------------------------------------------------------
+    // 1. PIPELINE ARCHITECTURE DATA & INTERACTIVITY
+    // ------------------------------------------------------------------
+    const PIPELINE_STEPS = [
+      {
+        num: 1,
+        short: "Config Check",
+        title: "Config & API Key Validation",
+        file: "src/config.py",
+        desc: "Loads environment variables via python-dotenv and verifies required LLM, Embedding, and Vector Store credentials before any ingestion request runs.",
+        params: ["chunk_size = 500", "chunk_overlap = 100 (20%)", "TOP_K = 5", "LLM_TEMPERATURE = 0.4"],
+        code: `def check_api_keys() -> None:
+    if not LLM_API_KEY:
+        raise ValueError("Missing LLM API KEY. Please add it.")
+    if not JINA_API_KEY:
+        raise ValueError("Missing Embedding Model API KEY. Please add it.")`
+      },
+      {
+        num: 2,
+        short: "Dir Load (.txt)",
+        title: "Directory Document Loader",
+        file: "src/dataloader.py",
+        desc: "Scans the isolated temporary upload directory using LangChain's DirectoryLoader and TextLoader to extract plain-text content from all .txt files.",
+        params: ["loader_cls = TextLoader", "glob = '*.txt'", "show_progress = True", "Max 5 files / 50 MB"],
+        code: `def dir_load(dir_paths: str):
+    files = DirectoryLoader(
+        path=dir_paths,
+        glob="*.txt",
+        show_progress=True,
+        loader_cls=TextLoader
+    )
+    return files.load()`
+      },
+      {
+        num: 3,
+        short: "Chunking",
+        title: "Recursive Text Splitting",
+        file: "src/chunking.py",
+        desc: "Splits loaded documents into overlapping 500-character chunks with 100 characters of overlap to preserve semantic context across chunk boundaries.",
+        params: ["Splitter: RecursiveCharacterTextSplitter", "chunk_size = 500", "chunk_overlap = 100"],
+        code: `def chunking(data: list):
+    chunks = RecursiveCharacterTextSplitter(
+        chunk_size=config.chunk_size,
+        chunk_overlap=config.chunk_overlap,
+    )
+    return chunks.split_documents(data)`
+      },
+      {
+        num: 4,
+        short: "Vector Store",
+        title: "Embed & Index in Pinecone",
+        file: "src/vectorstore.py",
+        desc: "Embeds document chunks using Jina Embeddings v2 (jina-embeddings-v2-base-en) and upserts the vectors into the configured Pinecone cloud index.",
+        params: ["Model: jina-embeddings-v2-base-en", "Store: PineconeVectorStore", "Auth: PINECONE_API_KEY"],
+        code: `def load_vector_store(chunks):
+    vector_store = build_vector_store()
+    vector_store.add_documents(chunks)
+    return vector_store`
+      },
+      {
+        num: 5,
+        short: "Retriever",
+        title: "Top-K Similarity Retriever",
+        file: "src/vectorstore.py",
+        desc: "Converts the Pinecone vector store into a LangChain similarity retriever configured to return the top 5 most relevant chunks for any query.",
+        params: ["search_type = 'similarity'", "k = config.TOP_K (5)"],
+        code: `def get_similar_chunks(vector_store, k: int = config.TOP_K):
+    matching_results = vector_store.as_retriever(
+        search_type="similarity",
+        search_kwargs={"k": k}
+    )
+    return matching_results`
+      },
+      {
+        num: 6,
+        short: "@tool Creation",
+        title: "Document Search Tool",
+        file: "src/tools.py",
+        desc: "Wraps the retriever inside a LangChain @tool function named search_k_results so the agent can invoke semantic search before generating an answer.",
+        params: ["Tool name: search_k_results", "Join delimiter: '\\n\\n'", "Grounded instruction"],
+        code: `def create_tool(retriever):
+    @tool
+    def search_k_results(question: str):
+        \"\"\"Search the user document for the user query.\"\"\"
+        matching_chunks = retriever.invoke(question)
+        return "\\n\\n".join(c.page_content for c in matching_chunks)
+    return search_k_results`
+      },
+      {
+        num: 7,
+        short: "Groq LLM",
+        title: "ChatGroq Model Setup",
+        file: "src/llm.py",
+        desc: "Initializes the fast Groq-hosted openai/gpt-oss-20b language model with a balanced temperature of 0.4 for consistent, factual HR responses.",
+        params: ["Provider: Groq (ChatGroq)", "Model: openai/gpt-oss-20b", "Temperature: 0.4"],
+        code: `def create_llm(
+    model_name=config.LLM_MODEL_NAME,
+    model_api_key=config.LLM_API_KEY,
+    model_temperature=config.LLM_TEMPERATURE
+):
+    return ChatGroq(
+        model=model_name,
+        api_key=model_api_key,
+        temperature=model_temperature
+    )`
+      },
+      {
+        num: 8,
+        short: "Sky Agent",
+        title: "Assemble Agentic RAG",
+        file: "src/agent.py",
+        desc: "Combines the ChatGroq LLM, the search tool list, and the Sky Company HR system prompt into a single runnable LangChain agent invoked via ask_sky().",
+        params: ["System Prompt: Sky Company HR", "Tools: [search_tool]", "Runner: pipeline.ask_sky()"],
+        code: `def create_sky_agent(llm, tools, system_prompt=config.LLM_SYSTEM_PROMPT):
+    return create_agent(
+        model=llm,
+        tools=tools,
+        system_prompt=system_prompt
+    )`
+      }
+    ];
+
+    function renderPipelineSteps(activeIndex = 0) {
+      const container = document.getElementById('pipeline-steps');
+      container.innerHTML = PIPELINE_STEPS.map((step, idx) => `
+        <button
+          type="button"
+          onclick="selectPipelineStep(${idx})"
+          class="glass text-left rounded-xl p-3 transition-all hover:border-cyan-400/60 ${idx === activeIndex ? 'step-active' : ''}"
+        >
+          <div class="font-mono text-[10px] font-semibold ${idx === activeIndex ? 'text-cyan-300' : 'text-slate-400'}">0${step.num}</div>
+          <div class="mt-1 text-xs font-semibold text-white leading-snug">${step.short}</div>
+        </button>
+      `).join('');
+    }
+
+    function selectPipelineStep(idx) {
+      const step = PIPELINE_STEPS[idx];
+      renderPipelineSteps(idx);
+      document.getElementById('detail-badge').textContent = `Step ${step.num} / 8`;
+      document.getElementById('detail-file').textContent = step.file;
+      document.getElementById('detail-title').textContent = step.title;
+      document.getElementById('detail-desc').textContent = step.desc;
+      document.getElementById('detail-code-label').textContent = step.file;
+      document.getElementById('detail-code').textContent = step.code;
+      document.getElementById('detail-params').innerHTML = step.params
+        .map(p => `<li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span><span>${p}</span></li>`)
+        .join('');
+    }
+
+    // ------------------------------------------------------------------
+    // 2. API REFERENCE TABS DATA
+    // ------------------------------------------------------------------
+    const API_ENDPOINTS = [
+      {
+        id: "health",
+        method: "GET",
+        path: "/health",
+        status: "200 OK",
+        badgeClass: "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30",
+        summary: "Returns the operational status of the API, count of active in-memory agent sessions, and configured upload constraints.",
+        req: `curl -X GET "http://localhost:8000/health"`,
+        res: `{
+  "status": "ok",
+  "active_sessions": 2,
+  "max_files": 5,
+  "max_total_mb": 50
+}`
+      },
+      {
+        id: "upload",
+        method: "POST",
+        path: "/upload",
+        status: "201 Created",
+        badgeClass: "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30",
+        summary: "Accepts 1 to 5 .txt files (<= 50 MB combined), runs the full 8-step ingestion & agent build pipeline, and returns a unique session_id.",
+        req: `curl -X POST "http://localhost:8000/upload" \\
+  -F "files=@sky_hr_policy.txt" \\
+  -F "files=@leave_guidelines.txt"`,
+        res: `{
+  "session_id": "9f3c2d8a-4b11-4f5a-9e21-8811a2b3c4d5",
+  "message": "Documents processed and RAG agent is ready for questions.",
+  "files_uploaded": ["sky_hr_policy.txt", "leave_guidelines.txt"],
+  "total_size_mb": 0.0421,
+  "documents_loaded": 2,
+  "chunks_created": 14
+}`
+      },
+      {
+        id: "ask",
+        method: "POST",
+        path: "/ask",
+        status: "200 OK",
+        badgeClass: "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30",
+        summary: "Queries an initialized RAG agent session using its session_id and returns a grounded plain-text answer.",
+        req: `{
+  "session_id": "9f3c2d8a-4b11-4f5a-9e21-8811a2b3c4d5",
+  "question": "How many annual paid leaves do employees get?"
+}`,
+        res: `{
+  "session_id": "9f3c2d8a-4b11-4f5a-9e21-8811a2b3c4d5",
+  "question": "How many annual paid leaves do employees get?",
+  "answer": "According to the Sky Company HR Policy, full-time employees receive 20 days of paid annual leave per calendar year."
+}`
+      },
+      {
+        id: "delete",
+        method: "DELETE",
+        path: "/sessions/{session_id}",
+        status: "200 OK",
+        badgeClass: "bg-rose-500/15 text-rose-300 border border-rose-500/30",
+        summary: "Deletes an active agent session from server memory to free up resources.",
+        req: `curl -X DELETE "http://localhost:8000/sessions/9f3c2d8a-4b11-4f5a-9e21-8811a2b3c4d5"`,
+        res: `{
+  "session_id": "9f3c2d8a-4b11-4f5a-9e21-8811a2b3c4d5",
+  "message": "Session deleted successfully."
+}`
+      }
+    ];
+
+    function renderApiTabs(activeId = "health") {
+      const tabs = document.getElementById('api-tabs');
+      tabs.innerHTML = API_ENDPOINTS.map(ep => `
+        <button
+          type="button"
+          onclick="selectApiTab('${ep.id}')"
+          class="flex items-center gap-2 rounded-xl border px-3.5 py-2 font-mono text-xs font-medium transition ${
+            ep.id === activeId
+              ? 'border-cyan-400/70 bg-cyan-500/10 text-white'
+              : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+          }"
+        >
+          <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${ep.badgeClass}">${ep.method}</span>
+          <span>${ep.path}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectApiTab(id) {
+      const ep = API_ENDPOINTS.find(item => item.id === id);
+      if (!ep) return;
+      renderApiTabs(id);
+      const badge = document.getElementById('api-method-badge');
+      badge.textContent = ep.method;
+      badge.className = `rounded-lg px-2.5 py-1 font-mono text-xs font-bold ${ep.badgeClass}`;
+      document.getElementById('api-path').textContent = ep.path;
+      document.getElementById('api-status-code').textContent = ep.status;
+      document.getElementById('api-summary').textContent = ep.summary;
+      document.getElementById('api-req-code').textContent = ep.req;
+      document.getElementById('api-res-code').textContent = ep.res;
+    }
+
+    // ------------------------------------------------------------------
+    // 3. CLIPBOARD & TOAST HELPER (No alert() / Uses execCommand fallback)
+    // ------------------------------------------------------------------
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const msg = document.getElementById('toast-message');
+      msg.textContent = message;
+      icon.className = `inline-block h-2 w-2 rounded-full ${isError ? 'bg-rose-400' : 'bg-cyan-400'}`;
+      toast.classList.remove('hidden', 'translate-y-2', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 250);
+      }, 2800);
+    }
+
+    function copyFromElement(elementId) {
+      const text = document.getElementById(elementId).textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard');
+      } catch (err) {
+        showToast('Unable to copy text', true);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // ------------------------------------------------------------------
+    // 4. INTERACTIVE PLAYGROUND (MOCK & LIVE API MODE)
+    // ------------------------------------------------------------------
+    const MAX_FILES = 5;
+    const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
+    let uploadedFiles = [];
+    let activeSessionId = null;
+
+    const SAMPLE_HR_CONTENT = `Sky Company Pvt Ltd - HR Policy Summary
+1. Annual Leave: Full-time employees receive 20 days of paid annual leave per calendar year plus 10 public holidays.
+2. Remote Work: Employees follow a hybrid schedule (3 days in-office, 2 days remote) with manager approval for extended remote weeks.
+3. Health Insurance: Sky Company provides comprehensive medical insurance covering employees, spouse, and up to 2 dependent children starting on day one.
+4. Working Hours: Standard hours are 9:30 AM to 6:30 PM IST, Monday to Friday.
+5. Learning Budget: Each employee gets an annual stipend of $1,200 for courses, certifications, and technical conferences.`;
+
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const fileList = document.getElementById('file-list');
+    const buildAgentBtn = document.getElementById('build-agent-btn');
+    const loadSampleBtn = document.getElementById('load-sample-btn');
+    const resetSessionBtn = document.getElementById('reset-session-btn');
+    const liveToggle = document.getElementById('live-mode-toggle');
+    const apiBaseInput = document.getElementById('api-base-url');
+    const modeLabel = document.getElementById('mode-label');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const chatSendBtn = document.getElementById('chat-send-btn');
+
+    function renderIngestProgress(activeIdx = -1, completed = false) {
+      const container = document.getElementById('ingest-progress');
+      container.innerHTML = PIPELINE_STEPS.map((s, idx) => {
+        let cls = "border-slate-800 bg-slate-900/50 text-slate-500";
+        let icon = "○";
+        if (completed || idx < activeIdx) {
+          cls = "border-emerald-500/40 bg-emerald-500/10 text-emerald-300";
+          icon = "✓";
+        } else if (idx === activeIdx) {
+          cls = "border-cyan-400/70 bg-cyan-500/15 text-cyan-200 animate-pulse";
+          icon = "●";
+        }
+        return `<div class="flex items-center gap-1.5 rounded-lg border px-2 py-1 ${cls}">
+          <span>${icon}</span><span class="truncate">${s.num}. ${s.short}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function updateFileUI() {
+      const totalBytes = uploadedFiles.reduce((acc, f) => acc + f.size, 0);
+      const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
+      document.getElementById('upload-limits-badge').textContent = `${uploadedFiles.length} / ${MAX_FILES} files • ${totalMB} MB`;
+      buildAgentBtn.disabled = uploadedFiles.length === 0;
+
+      if (uploadedFiles.length === 0) {
+        fileList.innerHTML = '';
+        return;
+      }
+
+      fileList.innerHTML = uploadedFiles.map((f, idx) => `
+        <li class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs">
+          <div class="flex items-center gap-2 truncate">
+            <span class="font-mono text-cyan-400">.txt</span>
+            <span class="truncate text-slate-200">${f.name}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-mono text-[10px] text-slate-400">${(f.size / 1024).toFixed(1)} KB</span>
+            <button type="button" onclick="removeFile(${idx})" class="text-slate-500 hover:text-rose-400 transition">✕</button>
+          </div>
+        </li>
+      `).join('');
+    }
+
+    function removeFile(idx) {
+      uploadedFiles.splice(idx, 1);
+      updateFileUI();
+    }
+
+    function addFiles(newFiles) {
+      const incoming = Array.from(newFiles);
+      for (const file of incoming) {
+        if (!file.name.toLowerCase().endsWith('.txt')) {
+          showToast(`Rejected "${file.name}": only .txt files allowed.`, true);
+          continue;
+        }
+        if (uploadedFiles.length >= MAX_FILES) {
+          showToast(`Maximum of ${MAX_FILES} files reached.`, true);
+          break;
+        }
+        const currentBytes = uploadedFiles.reduce((acc, f) => acc + f.size, 0);
+        if (currentBytes + file.size > MAX_TOTAL_BYTES) {
+          showToast('please put any file within 50 Mb', true);
+          break;
+        }
+        uploadedFiles.push(file);
+      }
+      updateFileUI();
+    }
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      addFiles(e.target.files);
+      fileInput.value = '';
+    });
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-cyan-400', 'bg-cyan-500/10');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+      addFiles(e.dataTransfer.files);
+    });
+
+    loadSampleBtn.addEventListener('click', () => {
+      const sampleFile = new File([SAMPLE_HR_CONTENT], 'sky_hr_policy.txt', { type: 'text/plain' });
+      addFiles([sampleFile]);
+      showToast('Loaded sample sky_hr_policy.txt');
+    });
+
+    liveToggle.addEventListener('change', () => {
+      const isLive = liveToggle.checked;
+      modeLabel.textContent = isLive ? 'Live API Mode' : 'Mock Demo Mode';
+      apiBaseInput.classList.toggle('hidden', !isLive);
+      showToast(isLive ? 'Switched to Live FastAPI Mode' : 'Switched to Mock Demo Mode');
+    });
+
+    function setChatEnabled(enabled) {
+      chatInput.disabled = !enabled;
+      chatSendBtn.disabled = !enabled;
+      resetSessionBtn.disabled = !enabled;
+      const dot = document.getElementById('chat-status-dot');
+      dot.className = `h-2.5 w-2.5 rounded-full ${enabled ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-slate-600'}`;
+    }
+
+    function appendMessage(role, contentHtml) {
+      const wrapper = document.createElement('div');
+      if (role === 'user') {
+        wrapper.className = 'flex justify-end';
+        wrapper.innerHTML = `<div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-cyan-600/80 to-indigo-600/80 px-4 py-2.5 text-sm text-white shadow">${contentHtml}</div>`;
+      } else {
+        wrapper.className = 'flex justify-start';
+        wrapper.innerHTML = `<div class="max-w-[92%] rounded-2xl rounded-tl-sm border border-slate-800 bg-obsidian/90 px-4 py-3 text-sm text-slate-200 shadow">${contentHtml}</div>`;
+      }
+      chatMessages.appendChild(wrapper);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return wrapper;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // Build Agent Session
+    buildAgentBtn.addEventListener('click', async () => {
+      buildAgentBtn.disabled = true;
+      buildAgentBtn.textContent = 'Running 8-Step Pipeline...';
+
+      if (liveToggle.checked) {
+        const baseUrl = apiBaseInput.value.replace(/\/+$/, '');
+        try {
+          renderIngestProgress(1, false);
+          const formData = new FormData();
+          uploadedFiles.forEach(f => formData.append('files', f));
+          const res = await fetch(`${baseUrl}/upload`, { method: 'POST', body: formData });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Upload failed');
+
+          activeSessionId = data.session_id;
+          renderIngestProgress(8, true);
+          document.getElementById('session-id-badge').textContent = `session: ${activeSessionId.slice(0, 8)}...`;
+          setChatEnabled(true);
+          showToast('Live agent session created!');
+          appendMessage('agent', `<div class="font-mono text-[11px] text-emerald-400 mb-1">SESSION READY (LIVE API)</div>Indexed <strong>${data.documents_loaded}</strong> document(s) into <strong>${data.chunks_created}</strong> chunks. Ask me anything!`);
+        } catch (err) {
+          renderIngestProgress(-1, false);
+          showToast(`Live API Error: ${err.message}`, true);
+        } finally {
+          buildAgentBtn.disabled = false;
+          buildAgentBtn.textContent = 'Build Agent Session';
+        }
+        return;
+      }
+
+      // Mock Demo Mode: animate all 8 steps
+      for (let i = 0; i < PIPELINE_STEPS.length; i++) {
+        renderIngestProgress(i, false);
+        await sleep(170);
+      }
+      renderIngestProgress(8, true);
+      activeSessionId = 'mock-' + Math.random().toString(16).slice(2, 10);
+      document.getElementById('session-id-badge').textContent = `session: ${activeSessionId}`;
+      setChatEnabled(true);
+      buildAgentBtn.disabled = false;
+      buildAgentBtn.textContent = 'Build Agent Session';
+      showToast('Mock agent session ready!');
+      appendMessage(
+        'agent',
+        `<div class="font-mono text-[11px] text-emerald-400 mb-1">SESSION READY (MOCK)</div>
+         Ingested <strong>${uploadedFiles.length}</strong> file(s) with <code class="font-mono text-cyan-300">chunk_size=500</code> and initialized the Sky HR agent.`
+      );
+    });
+
+    // Generate grounded mock answer
+    function generateMockAnswer(question) {
+      const q = question.toLowerCase();
+      if (q.includes('leave') || q.includes('holiday') || q.includes('vacation')) {
+        return "According to <code>sky_hr_policy.txt</code>, full-time employees at Sky Company receive <strong>20 days of paid annual leave</strong> per calendar year, plus <strong>10 public holidays</strong>.";
+      }
+      if (q.includes('remote') || q.includes('hybrid') || q.includes('wfh')) {
+        return "Per the uploaded policy, Sky Company follows a <strong>hybrid schedule</strong> (3 days in-office, 2 days remote). Extended remote weeks require manager approval.";
+      }
+      if (q.includes('insurance') || q.includes('health') || q.includes('medical')) {
+        return "Yes! Sky Company provides comprehensive <strong>medical insurance</strong> starting on day one, covering the employee, spouse, and up to 2 dependent children.";
+      }
+      if (q.includes('hour') || q.includes('timing') || q.includes('schedule')) {
+        return "Standard working hours at Sky Company are <strong>9:30 AM to 6:30 PM IST</strong>, Monday to Friday.";
+      }
+      if (q.includes('stipend') || q.includes('learning') || q.includes('course')) {
+        return "Each employee receives an annual learning stipend of <strong>$1,200</strong> for courses, certifications, and technical conferences.";
+      }
+      return "I searched your uploaded documents using <code>search_k_results</code>, but I don't see an exact answer to that question in the current context. Try asking about annual leave, remote work, health insurance, working hours, or the learning stipend.";
+    }
+
+    // Handle Chat Submit
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const question = chatInput.value.trim();
+      if (!question || !activeSessionId) return;
+
+      chatInput.value = '';
+      appendMessage('user', question.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+
+      const traceBubble = appendMessage(
+        'agent',
+        `<div class="flex items-center gap-2 font-mono text-[11px] text-cyan-300">
+           <span class="dot-1 h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+           <span class="dot-2 h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+           <span class="dot-3 h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+           <span>Agent Thinking • Tool Call: search_k_results("${question.slice(0, 28)}${question.length > 28 ? '...' : ''}")</span>
+         </div>`
+      );
+
+      if (liveToggle.checked) {
+        const baseUrl = apiBaseInput.value.replace(/\/+$/, '');
+        try {
+          const res = await fetch(`${baseUrl}/ask`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: activeSessionId, question })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Query failed');
+          traceBubble.querySelector('div').innerHTML = `
+            <div class="mb-2 inline-flex items-center gap-1.5 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-300">
+              ⚡ Tool Call: search_k_results (k=5)
+            </div>
+            <div class="leading-relaxed text-slate-100">${data.answer}</div>
+          `;
+        } catch (err) {
+          traceBubble.querySelector('div').innerHTML = `<span class="text-rose-300">Error: ${err.message}</span>`;
+        }
+        return;
+      }
+
+      await sleep(750);
+      const mockAnswer = generateMockAnswer(question);
+      traceBubble.querySelector('div').innerHTML = `
+        <div class="mb-2 inline-flex items-center gap-1.5 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-300">
+          ⚡ Tool Call: search_k_results (top_k=5)
+        </div>
+        <div class="leading-relaxed text-slate-100">${mockAnswer}</div>
+      `;
+    });
+
+    // Suggested prompt chips
+    document.querySelectorAll('.prompt-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!activeSessionId) {
+          showToast('Build an agent session first!', true);
+          return;
+        }
+        chatInput.value = btn.textContent.trim();
+        chatInput.focus();
+      });
+    });
+
+    // Reset / Delete Session
+    resetSessionBtn.addEventListener('click', async () => {
+      if (!activeSessionId) return;
+      if (liveToggle.checked) {
+        const baseUrl = apiBaseInput.value.replace(/\/+$/, '');
+        try {
+          await fetch(`${baseUrl}/sessions/${activeSessionId}`, { method: 'DELETE' });
+        } catch (_) {}
+      }
+      activeSessionId = null;
+      document.getElementById('session-id-badge').textContent = 'No active session';
+      renderIngestProgress(-1, false);
+      setChatEnabled(false);
+      chatMessages.innerHTML = `<div class="rounded-2xl border border-slate-800 bg-obsidian/60 p-4 text-sm text-slate-300">
+        Session deleted (<code class="font-mono text-rose-300">DELETE /sessions/{id}</code>). Upload documents and build a new agent session to chat again.
+      </div>`;
+      showToast('Session deleted');
+    });
+
+    // Initialize UI on load
+    window.addEventListener('DOMContentLoaded', () => {
+      selectPipelineStep(0);
+      selectApiTab('health');
+      renderIngestProgress(-1, false);
+    });
+  </script>
+</body>
+</html>

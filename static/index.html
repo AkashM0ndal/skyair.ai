@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skyair — Chats</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Adjustable Left Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Chat navigation">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>Skyair</h1>
+            <p>Sky Company Pvt Ltd</p>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" type="button" aria-label="Close sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Quick Chat Navigation -->
+      <div class="sidebar-section nav-actions">
+        <button id="scrollTopSidebarBtn" class="btn btn-secondary btn-full" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m18 15-6-6-6 6"/>
+          </svg>
+          <span>Go to Top of Chat</span>
+        </button>
+        <button id="newChatBtn" class="btn btn-ghost btn-full" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>New Chat / Reset</span>
+        </button>
+      </div>
+
+      <!-- Collapsible Last 5 Chat History (Hidden by default) -->
+      <section class="sidebar-section history-section" aria-labelledby="historyToggleBtn">
+        <button
+          id="historyToggleBtn"
+          class="history-toggle-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="historyPanel"
+        >
+          <span class="history-toggle-label">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <polyline points="12 7 12 12 15 15"/>
+            </svg>
+            <span>Last 5 Chats</span>
+            <span id="historyCountBadge" class="badge">0</span>
+          </span>
+          <svg id="historyChevron" class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        <div id="historyPanel" class="history-panel hidden">
+          <div class="history-panel-actions">
+            <span class="history-note">Recent queries</span>
+            <button id="clearHistoryBtn" class="text-btn" type="button">Clear</button>
+          </div>
+          <ul id="historyList" class="history-list" aria-live="polite">
+            <li class="history-empty">No recent questions yet.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Active Uploaded Docs Summary -->
+      <div id="sidebarDocsCard" class="sidebar-section docs-summary hidden">
+        <div class="uploaded-docs-box">
+          <div class="uploaded-docs-title">
+            <span class="status-dot dot-green"></span>
+            <span id="indexedMetaText">Indexed documents</span>
+          </div>
+          <ul id="uploadedFilesList" class="uploaded-list"></ul>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <p>Accepts up to 5 <code>.txt</code> files (50 MB total max). Drag the right edge of this sidebar to resize.</p>
+      </div>
+    </aside>
+
+    <!-- Draggable Resize Handle for Left Sidebar -->
+    <div
+      id="sidebarResizer"
+      class="sidebar-resizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize left sidebar"
+      title="Drag to resize sidebar (double-click to reset)"
+    ></div>
+
+    <!-- Main Chat Area -->
+    <main id="chatMain" class="chat-main">
+      <header class="chat-header">
+        <div class="header-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" type="button" aria-label="Open sidebar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+          <div class="header-title-wrap">
+            <span class="header-title">Chats</span>
+            <span id="sessionStatusPill" class="mode-pill mode-default" title="You can ask questions before or after uploading documents">
+              <span class="status-dot dot-blue"></span>
+              <span>Ask anytime</span>
+            </span>
+          </div>
+        </div>
+        <div class="header-right">
+          <button id="headerHistoryBtn" class="btn btn-subtle btn-sm" type="button" title="Show or hide last 5 chats">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <polyline points="12 7 12 12 15 15"/>
+            </svg>
+            <span id="headerHistoryLabel">History</span>
+          </button>
+          <button id="scrollTopHeaderBtn" class="btn btn-subtle btn-sm" type="button" title="Jump to top of chat">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m18 15-6-6-6 6"/>
+            </svg>
+            <span>Top</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Drag overlay -->
+      <div id="dragOverlay" class="drag-overlay hidden" aria-hidden="true">
+        <div class="drag-overlay-card">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <p>Drop up to 5 <code>.txt</code> files here</p>
+          <span>Maximum 50 MB total size</span>
+        </div>
+      </div>
+
+      <!-- Chat Stage with Right-Side Slidebar -->
+      <div class="chat-stage">
+        <!-- Scrollable Conversation -->
+        <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-label="Chat messages">
+          <div id="welcomeState" class="welcome-state">
+            <div class="welcome-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+              </svg>
+            </div>
+            <h2>Ask Skyair</h2>
+            <p>Start asking questions right away, or click the upload button in the chat box below to attach up to 5 <code>.txt</code> files (50 MB total max).</p>
+            <div class="starter-prompts">
+              <button class="starter-chip" type="button" data-prompt="What is the company leave policy?">What is the company leave policy?</button>
+              <button class="starter-chip" type="button" data-prompt="Summarize the onboarding steps for new employees.">Summarize onboarding steps</button>
+              <button class="starter-chip" type="button" data-prompt="How can I contact HR for payroll support?">HR contact for payroll support</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right-Side Vertical Slidebar -->
+        <div class="right-slidebar-wrap" aria-label="Chat scroll slider">
+          <button id="slideTopBtn" class="slide-edge-btn" type="button" title="Jump to top" aria-label="Jump to top">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m18 15-6-6-6 6"/>
+            </svg>
+          </button>
+          <div class="slidebar-track-wrap">
+            <input
+              id="chatSlidebar"
+              class="chat-slidebar"
+              type="range"
+              min="0"
+              max="100"
+              value="100"
+              step="1"
+              aria-label="Scroll through conversation"
+            />
+          </div>
+          <button id="slideBottomBtn" class="slide-edge-btn" type="button" title="Jump to bottom" aria-label="Jump to bottom">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Composer with Inline File Upload -->
+      <footer class="composer-wrap">
+        <!-- Pending Attachment Tray (inside chat section) -->
+        <div id="attachmentTray" class="attachment-tray hidden" aria-live="polite">
+          <div class="attachment-tray-top">
+            <div class="attachment-stats">
+              <span id="fileCountBadge" class="badge">0 / 5 files</span>
+              <span id="totalSizeText" class="size-text">0.00 / 50 MB</span>
+            </div>
+            <div class="attachment-actions">
+              <button id="clearFilesBtn" class="text-btn" type="button">Clear</button>
+              <button id="uploadBtn" class="btn btn-primary btn-sm" type="button" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+                  <path d="M12 12v9"/><path d="m16 16-4-4-4 4"/>
+                </svg>
+                <span id="uploadBtnText">Upload &amp; Index</span>
+              </button>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div id="sizeProgressBar" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <ul id="selectedFilesList" class="file-chips"></ul>
+        </div>
+
+        <form id="chatForm" class="composer-form">
+          <input id="fileInput" type="file" accept=".txt,text/plain" multiple hidden />
+          <button
+            id="composerAttachBtn"
+            class="attach-btn"
+            type="button"
+            title="Upload .txt files (max 5 files, 50 MB total)"
+            aria-label="Upload .txt files"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+            </svg>
+            <span id="attachCountDot" class="attach-count hidden">0</span>
+          </button>
+
+          <textarea
+            id="questionInput"
+            rows="1"
+            placeholder="Ask a question before or after uploading .txt documents..."
+            aria-label="Ask a question"
+          ></textarea>
+
+          <button id="sendBtn" class="send-btn" type="submit" disabled aria-label="Send message">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m22 2-7 20-4-9-9-4Z"/>
+              <path d="M22 2 11 13"/>
+            </svg>
+          </button>
+        </form>
+
+        <div class="composer-hint">
+          <span>Attach up to 5 <code>.txt</code> files (50 MB max) · Enter to send</span>
+          <span id="pipelineModeHint">Ask anytime · Default knowledge base active</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container" aria-live="assertive" aria-atomic="true"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
