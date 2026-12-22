@@ -9,7 +9,7 @@ ipykernel
 # Simple libraries
 pandas
 numpy
-seaborn
+
 
 
 
@@ -32,12 +32,6 @@ unstructured
 
 # LOCAL VECTOR STORE
 faiss-cpu
-
-
-
-# Online Vector Store
-langchain-qdrant
-qdrant-client
 
 
 # local host
