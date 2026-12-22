@@ -65,28 +65,6 @@ def check_api_keys() -> None:
 
     if not PINECONE_API_KEY:
         raise ValueError("Missing VectorStore DB API KEY. Please add it.")
-        
-
-
-
-
-# Qdrant VectorStore
-
-QDRANT_URL= os.getenv("QDRANT_URL")
-QDRANT_API_KEY= os.getenv("QDRANT_API_KEY")
-QDRANT_COLLECTION_NAME= os.getenv("QDRANT_COLLECTION_NAME")
-
-
-if not QDRANT_URL:
-    raise ValueError('Missing QDRANT_URL. Please add it to your secrets or .env file.')
-if not QDRANT_API_KEY:
-    raise ValueError('Missing QDRANT_API_KEY. Please add it to your secrets or .env file.')
-
-
-
-
-
-
 
 
 
